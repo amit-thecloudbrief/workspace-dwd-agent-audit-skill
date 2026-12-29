@@ -10,7 +10,7 @@ Web guide and full setup reference: [thecloudbrief.com/skills/dwd-agent-least-pr
 
 ## Why DWD & AI Agent Permissions Are a Critical Security Blind Spot
 
-Domain-Wide Delegation lets a Google Cloud service account impersonate **any user in your Google Workspace domain** without user consent, including executives and Super Admins. As organizations connect AI agents, MCP servers, and internal automation scripts to Workspace, teams frequently grant blanket scopes (`https://mail.google.com/`, full `drive`, full `admin.directory.user`) and forget old Client IDs years after the project ends.
+Domain-Wide Delegation lets a Google Cloud service account impersonate **any user in your Google Workspace domain** without user consent, including executives and Super Admins. **OAuth scopes limit only the type of data, never which users can be impersonated.** As organizations connect AI agents, MCP servers, and internal automation scripts to Workspace, teams frequently grant blanket scopes (`https://mail.google.com/`, full `drive`, full `admin.directory.user`), keep static JSON keys, and mix DWD service accounts into shared GCP projects where `iam.serviceAccountTokenCreator` or `iam.serviceAccountKeyAdmin` creates domain-wide risk.
 
 This skill turns a messy manual spreadsheet exercise into a structured, repeatable least-privilege audit with a safe zero-downtime cutover plan.
 
@@ -46,7 +46,10 @@ This skill turns a messy manual spreadsheet exercise into a structured, repeatab
 No. Google Workspace does not currently provide a public Admin SDK endpoint that reads the DWD allowlist table directly. That is why this skill combines a quick copy/export from Admin Console (`Manage Domain-Wide Delegation`) with live Admin SDK Reports API (`token` and `admin`) audit logs to verify real usage.
 
 ### Can an AI agent or MCP server administer Google Workspace without Domain-Wide Delegation?
-Yes. For most Workspace admin workflows (user lifecycle, groups, Data Transfer, licensing, reports, Shared Drives), an **Internal OAuth 2.0 client** authenticated as a dedicated **Custom Admin Role** eliminates DWD completely. DWD is only required when an automation must impersonate individual users' mailboxes or My Drives.
+Yes. For most Workspace admin workflows (user lifecycle, groups, Data Transfer, licensing, reports, Shared Drives), an **Internal OAuth 2.0 client** authenticated as a dedicated **Custom Admin Role** eliminates DWD completely. Interactive AI tools should use 3-legged user-delegated OAuth 2.1 + PKCE instead of DWD.
+
+### Do Domain-Wide Delegation OAuth scopes limit which users a service account can impersonate?
+No. OAuth scopes restrict only the type of data (for example Gmail vs Drive), never which users can be impersonated. Keep DWD service accounts in isolated GCP projects with strict limits on `iam.serviceAccountTokenCreator` and `iam.serviceAccountKeyAdmin`, and prefer Workload Identity Federation over static JSON keys.
 
 ### What is the safest way to narrow scopes on a live DWD integration without downtime?
 Never edit a production DWD Client ID in place first. Create a second service account with narrowed scopes, authorize its Client ID in Admin Console, test it on a staging account, cut over the workload, monitor `token` logs for 7 days, and only then remove the old Client ID and delete its GCP key.
