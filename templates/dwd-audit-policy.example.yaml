@@ -1,0 +1,25 @@
+# Domain-Wide Delegation & AI Agent Audit Policy
+# Copy to dwd-audit-policy.yaml and customize.
+
+version: 1
+org:
+  domain: "example.com"
+  security_email: "security@example.com"
+
+thresholds:
+  stale_days: 90                    # Flag DWD Client IDs with zero token activity for 90+ days
+  max_key_age_days: 90              # Flag user-managed GCP service account JSON keys older than 90 days
+  block_super_admin_impersonation: true
+
+# Any DWD grant holding these scopes is automatically scored P0 unless explicitly approved below
+forbidden_broad_scopes:
+  - "https://mail.google.com/"
+  - "https://www.googleapis.com/auth/drive"
+  - "https://www.googleapis.com/auth/ediscovery"
+
+# Documented exceptions with mandatory review expiry dates
+approved_exceptions:
+  - client_id: "EXAMPLE_APPROVED_CLIENT_ID"
+    reason: "Temporary migration window"
+    expires_on: "2027-03-31"
+    approved_by: "ciso@example.com"
